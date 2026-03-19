@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="记忆计划">
+<title>艾宾浩斯记忆计划</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --bg2: #1e293b;
+    --bg3: #334155;
+    --card: #1e293b;
+    --border: rgba(148,163,184,0.15);
+    --border2: rgba(148,163,184,0.3);
+    --text: #f1f5f9;
+    --text2: #94a3b8;
+    --text3: #64748b;
+    --blue: #38bdf8;
+    --blue-bg: rgba(56,189,248,0.1);
+    --green: #4ade80;
+    --green-bg: rgba(74,222,128,0.1);
+    --amber: #fbbf24;
+    --amber-bg: rgba(251,191,36,0.1);
+    --purple: #a78bfa;
+    --purple-bg: rgba(167,139,250,0.1);
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, 'PingFang SC', 'Noto Sans SC', sans-serif; }
+  body { overflow-x: hidden; padding-bottom: env(safe-area-inset-bottom, 16px); }
+
+  .app { max-width: 480px; margin: 0 auto; padding: 20px 16px; min-height: 100vh; }
+
+  /* Top bar */
+  .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+  .topbar-title { font-size: 13px; font-weight: 600; letter-spacing: 0.08em; color: var(--text3); text-transform: uppercase; }
+  .today-pill { font-size: 12px; padding: 5px 12px; border-radius: 999px; background: var(--green-bg); color: var(--green); border: 1px solid rgba(74,222,128,0.25); cursor: pointer; transition: opacity 0.15s; }
+  .today-pill:active { opacity: 0.7; }
+
+  /* Date nav */
+  .date-nav { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+  .nav-btn { width: 38px; height: 38px; border-radius: var(--radius-sm); border: 1px solid var(--border2); background: var(--bg2); color: var(--text2); font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s; flex-shrink: 0; }
+  .nav-btn:active { background: var(--bg3); transform: scale(0.95); }
+  .nav-btn:disabled { opacity: 0.3; cursor: default; }
+  .date-center { flex: 1; text-align: center; }
+  .date-main { font-size: 20px; font-weight: 700; color: var(--text); letter-spacing: -0.02em; }
+  .date-sub { font-size: 12px; color: var(--text3); margin-top: 2px; }
+
+  /* Stats cards */
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .stat-card { background: var(--bg2); border-radius: var(--radius); padding: 14px 12px; border: 1px solid var(--border); }
+  .stat-label { font-size: 11px; color: var(--text3); margin-bottom: 6px; letter-spacing: 0.05em; }
+  .stat-val { font-size: 26px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
+  .stat-val.green { color: var(--green); }
+  .stat-val.blue { color: var(--blue); }
+  .stat-val.amber { color: var(--amber); }
+
+  /* Main day card */
+  .day-card { background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); padding: 18px; margin-bottom: 16px; }
+  .day-card.is-today { border-color: rgba(56,189,248,0.4); box-shadow: 0 0 0 1px rgba(56,189,248,0.1) inset; }
+  .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .day-num { font-size: 13px; color: var(--text3); }
+  .today-badge { font-size: 11px; padding: 3px 10px; border-radius: 999px; background: var(--blue-bg); color: var(--blue); border: 1px solid rgba(56,189,248,0.3); }
+
+  /* Progress bar */
+  .progress-wrap { margin-bottom: 16px; }
+  .progress-track { height: 4px; background: var(--bg3); border-radius: 2px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--purple), var(--blue)); border-radius: 2px; transition: width 0.5s cubic-bezier(.4,0,.2,1); }
+  .progress-labels { display: flex; justify-content: space-between; margin-top: 5px; }
+  .progress-label { font-size: 11px; color: var(--text3); }
+
+  /* Section */
+  .section-title { font-size: 11px; letter-spacing: 0.06em; color: var(--text3); margin-bottom: 10px; }
+  .review-list { display: flex; flex-direction: column; gap: 7px; }
+  .review-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: var(--bg); border-radius: var(--radius-sm); border: 1px solid var(--border); }
+  .review-date { font-size: 14px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+  .review-right { display: flex; align-items: center; gap: 8px; }
+  .review-tag { font-size: 11px; padding: 3px 8px; border-radius: 999px; background: var(--purple-bg); color: var(--purple); border: 1px solid rgba(167,139,250,0.2); }
+  .review-words { font-size: 13px; color: var(--text2); font-weight: 500; }
+
+  .no-review { font-size: 13px; color: var(--text3); padding: 8px 0; }
+
+  /* Calendar */
+  .cal-card { background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); padding: 18px; margin-bottom: 16px; }
+  .cal-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .cal-month { font-size: 14px; font-weight: 600; color: var(--text); }
+  .cal-nav-btn { width: 30px; height: 30px; border-radius: 6px; border: 1px solid var(--border2); background: transparent; color: var(--text2); font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.15s; }
+  .cal-nav-btn:active { background: var(--bg3); }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+  .cal-head { font-size: 11px; color: var(--text3); text-align: center; padding: 4px 0; font-weight: 500; }
+  .cal-cell { font-size: 13px; text-align: center; padding: 7px 2px; border-radius: 6px; cursor: pointer; color: var(--text2); transition: all 0.12s; position: relative; }
+  .cal-cell:active { background: var(--bg3); transform: scale(0.92); }
+  .cal-cell.active { background: var(--blue-bg); color: var(--blue); font-weight: 700; }
+  .cal-cell.is-today::after { content: ''; position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%); width: 3px; height: 3px; border-radius: 50%; background: var(--green); }
+  .cal-cell.out { color: var(--text3); cursor: default; pointer-events: none; }
+  .cal-cell.empty { cursor: default; pointer-events: none; }
+
+  /* Divider */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 0 0 16px; }
+
+  /* Footer */
+  .footer { text-align: center; font-size: 12px; color: var(--text3); padding: 8px 0 4px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <span class="topbar-title">艾宾浩斯记忆计划</span>
+    <button class="today-pill" id="go-today">回到今天</button>
+  </div>
+
+  <div class="date-nav">
+    <button class="nav-btn" id="prev-day">&#8249;</button>
+    <div class="date-center">
+      <div class="date-main" id="date-main"></div>
+      <div class="date-sub" id="date-sub"></div>
+    </div>
+    <button class="nav-btn" id="next-day">&#8250;</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat-card">
+      <div class="stat-label">新词</div>
+      <div class="stat-val green" id="s-new">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">复习</div>
+      <div class="stat-val blue" id="s-review">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">总计</div>
+      <div class="stat-val amber" id="s-total">—</div>
+    </div>
+  </div>
+
+  <div class="day-card" id="day-card">
+    <div class="card-header">
+      <span class="day-num" id="day-num"></span>
+      <span class="today-badge" id="today-badge" style="display:none">今天</span>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-track"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+      <div class="progress-labels">
+        <span class="progress-label">第1天</span>
+        <span class="progress-label" id="prog-pct"></span>
+        <span class="progress-label">第181天</span>
+      </div>
+    </div>
+    <hr class="divider">
+    <div class="section-title">今日复习来源</div>
+    <div class="review-list" id="review-list"></div>
+  </div>
+
+  <div class="cal-card">
+    <div class="cal-nav">
+      <button class="cal-nav-btn" id="cal-prev">&#8249;</button>
+      <span class="cal-month" id="cal-month-label"></span>
+      <button class="cal-nav-btn" id="cal-next">&#8250;</button>
+    </div>
+    <div class="cal-grid">
+      <div class="cal-head">日</div><div class="cal-head">一</div><div class="cal-head">二</div>
+      <div class="cal-head">三</div><div class="cal-head">四</div><div class="cal-head">五</div><div class="cal-head">六</div>
+    </div>
+    <div class="cal-grid" id="cal-body"></div>
+  </div>
+
+  <div class="footer">共 181 天 · 60词/天 · 间隔: +1, +3, +6, +14, +30, +90, +180</div>
+</div>
+
+<script>
+const START = new Date(2026, 2, 11);
+const END   = new Date(2026, 8, 26);
+const INTERVALS = [1, 3, 6, 14, 30, 90, 180];
+const TOTAL_DAYS = Math.round((END - START) / 86400000) + 1;
+const MONTHS = ['一月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'];
+const WEEKDAYS = ['日','一','二','三','四','五','六'];
+const IV_LABELS = {1:'次日',3:'3天后',6:'6天后',14:'2周后',30:'1月后',90:'3月后',180:'半年后'};
+
+let today = new Date(); today.setHours(0,0,0,0);
+let current = clamp(new Date(today));
+let calY = current.getFullYear(), calM = current.getMonth();
+
+function clamp(d) {
+  d.setHours(0,0,0,0);
+  if (d < START) return new Date(START);
+  if (d > END) return new Date(END);
+  return d;
+}
+function addDays(d, n) { const r = new Date(d); r.setDate(r.getDate()+n); return r; }
+function inRange(d) { return d >= START && d <= END; }
+function fmtMD(d) { return (d.getMonth()+1)+'月'+d.getDate()+'日'; }
+function fmtShort(d) { return (d.getMonth()+1<10?'0':'')+(d.getMonth()+1)+'-'+(d.getDate()<10?'0':'')+d.getDate(); }
+function dayIndex(d) { return Math.round((d - START) / 86400000); }
+
+function getSchedule(d) {
+  if (!inRange(d)) return null;
+  const reviews = [];
+  for (const iv of INTERVALS) {
+    const src = addDays(d, -iv);
+    if (src >= START) reviews.push({ date: src, interval: iv });
+  }
+  return reviews;
+}
+
+function render() {
+  const sch = getSchedule(current);
+  const isToday = current.getTime() === today.getTime();
+  const dayIdx = dayIndex(current);
+  const pct = Math.round(((dayIdx+1) / TOTAL_DAYS) * 100);
+  const weekday = WEEKDAYS[current.getDay()];
+
+  document.getElementById('date-main').textContent =
+    current.getFullYear() + '年 ' + fmtMD(current);
+  document.getElementById('date-sub').textContent = '星期' + weekday;
+  document.getElementById('prev-day').disabled = current <= START;
+  document.getElementById('next-day').disabled = current >= END;
+
+  if (!sch) return;
+
+  const reviewCount = sch.length;
+  document.getElementById('s-new').textContent = '60';
+  document.getElementById('s-review').textContent = reviewCount * 60;
+  document.getElementById('s-total').textContent = 60 + reviewCount * 60;
+  document.getElementById('day-num').textContent = '第 ' + (dayIdx+1) + ' 天 / 共 ' + TOTAL_DAYS + ' 天';
+  document.getElementById('today-badge').style.display = isToday ? '' : 'none';
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-pct').textContent = pct + '%';
+
+  const card = document.getElementById('day-card');
+  card.className = 'day-card' + (isToday ? ' is-today' : '');
+
+  const list = document.getElementById('review-list');
+  if (sch.length === 0) {
+    list.innerHTML = '<div class="no-review">首日，仅学新词，无需复习</div>';
+  } else {
+    list.innerHTML = sch.map(r => `
+      <div class="review-row">
+        <span class="review-date">${fmtShort(r.date)}</span>
+        <div class="review-right">
+          <span class="review-tag">${IV_LABELS[r.interval]}</span>
+          <span class="review-words">60词</span>
+        </div>
+      </div>`).join('');
+  }
+}
+
+function renderCal() {
+  document.getElementById('cal-month-label').textContent = calY + '年 ' + MONTHS[calM];
+  const body = document.getElementById('cal-body');
+  body.innerHTML = '';
+  const firstDay = new Date(calY, calM, 1).getDay();
+  const daysInMonth = new Date(calY, calM+1, 0).getDate();
+
+  for (let i = 0; i < firstDay; i++) {
+    const el = document.createElement('div'); el.className = 'cal-cell empty'; body.appendChild(el);
+  }
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dt = new Date(calY, calM, d);
+    const el = document.createElement('div');
+    el.textContent = d;
+    let cls = 'cal-cell';
+    if (!inRange(dt)) { cls += ' out'; }
+    else {
+      if (dt.getTime() === current.getTime()) cls += ' active';
+      if (dt.getTime() === today.getTime()) cls += ' is-today';
+      el.addEventListener('click', () => {
+        current = new Date(dt);
+        render(); renderCal();
+      });
+    }
+    el.className = cls;
+    body.appendChild(el);
+  }
+}
+
+document.getElementById('prev-day').addEventListener('click', () => {
+  const p = addDays(current, -1);
+  if (p >= START) {
+    current = p;
+    if (current.getMonth() !== calM || current.getFullYear() !== calY) {
+      calM = current.getMonth(); calY = current.getFullYear();
+    }
+    render(); renderCal();
+  }
+});
+document.getElementById('next-day').addEventListener('click', () => {
+  const n = addDays(current, 1);
+  if (n <= END) {
+    current = n;
+    if (current.getMonth() !== calM || current.getFullYear() !== calY) {
+      calM = current.getMonth(); calY = current.getFullYear();
+    }
+    render(); renderCal();
+  }
+});
+document.getElementById('go-today').addEventListener('click', () => {
+  current = clamp(new Date(today));
+  calM = current.getMonth(); calY = current.getFullYear();
+  render(); renderCal();
+});
+document.getElementById('cal-prev').addEventListener('click', () => {
+  calM--; if (calM < 0) { calM=11; calY--; } renderCal();
+});
+document.getElementById('cal-next').addEventListener('click', () => {
+  calM++; if (calM > 11) { calM=0; calY++; } renderCal();
+});
+
+render();
+renderCal();
+</script>
+</body>
+</html>
